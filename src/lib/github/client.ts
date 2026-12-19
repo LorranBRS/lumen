@@ -32,6 +32,7 @@ export interface GitHubRepo {
 
 export interface TreeEntry {
   path: string
+  mode: string
   type: 'blob' | 'tree' | 'commit'
   sha: string
   size?: number
@@ -65,6 +66,7 @@ export function describeError(err: unknown): string {
     }
   }
   if (err instanceof TypeError) return 'Sem conexão com o GitHub. Verifique sua internet.'
+  if (err instanceof Error) return err.message
   return String(err)
 }
 
@@ -213,4 +215,58 @@ export class GitHubClient {
       body: { message, content: textToBase64(text), ...(sha ? { sha } : {}) },
     })
   }
+
+  // ----- Commits "de baixo nível" (Git Data API) -----
+  //
+  // Com a API de conteúdos (putTextFile) cada arquivo vira um commit. Para operações
+  // com vários arquivos (renomear uma pasta, atualizar links em 10 notas...) usamos
+  // a API Git "crua", que monta UM commit com todas as mudanças:
+  //   1. cria uma árvore nova (lista de arquivos) a partir da árvore atual
+  //   2. cria um commit apontando para essa árvore
+  //   3. move a branch para o commit novo
+
+  /** Commit mais recente de uma branch, ou null se o repositório estiver vazio. */
+  async getBranchHead(owner: string, repo: string, branch: string): Promise<{ commitSha: string; treeSha: string } | null> {
+    try {
+      const data = await this.json<{ commit: { sha: string; commit: { tree: { sha: string } } } }>(
+        `/repos/${owner}/${repo}/branches/${encodeURIComponent(branch)}`,
+      )
+      return { commitSha: data.commit.sha, treeSha: data.commit.commit.tree.sha }
+    } catch (err) {
+      if (err instanceof GitHubError && (err.status === 404 || err.status === 409)) return null
+      throw err
+    }
+  }
+
+  async createTree(owner: string, repo: string, baseTree: string, entries: GitTreeInput[]): Promise<string> {
+    const data = await this.json<{ sha: string }>(`/repos/${owner}/${repo}/git/trees`, {
+      method: 'POST',
+      body: { base_tree: baseTree, tree: entries },
+    })
+    return data.sha
+  }
+
+  async createCommit(owner: string, repo: string, message: string, tree: string, parent: string): Promise<string> {
+    const data = await this.json<{ sha: string }>(`/repos/${owner}/${repo}/git/commits`, {
+      method: 'POST',
+      body: { message, tree, parents: [parent] },
+    })
+    return data.sha
+  }
+
+  /**
+   * Move a branch para o commit novo. Sem "force": se alguém fez outro commit
+   * nesse meio-tempo, o GitHub recusa (422) e nada é perdido.
+   */
+  async updateBranch(owner: string, repo: string, branch: string, sha: string): Promise<void> {
+    await this.json(`/repos/${owner}/${repo}/git/refs/heads/${encodeURIComponent(branch)}`, {
+      method: 'PATCH',
+      body: { sha, force: false },
+    })
+  }
 }
+
+/** Uma entrada ao montar uma árvore nova: conteúdo novo, arquivo existente (sha) ou remoção (sha: null). */
+export type GitTreeInput =
+  | { path: string; mode: '100644'; type: 'blob'; content: string }
+  | { path: string; mode: string; type: 'blob'; sha: string | null }

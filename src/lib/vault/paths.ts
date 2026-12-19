@@ -11,6 +11,8 @@ export interface VaultRoutes {
   home: string
   note(id: string, heading?: string | null): string
   tag(tag: string): string
+  /** Anexo (imagem, PDF...). */
+  file(path: string): string
   /** Nota que ainda não existe (link quebrado). */
   missing(target: string): string
 }
@@ -24,6 +26,7 @@ export function makeRoutes(base: string): VaultRoutes {
       return heading ? `${path}?h=${encodeURIComponent(heading)}` : path
     },
     tag: (tag) => `${base}/tag/${encodePath(tag)}`,
+    file: (path) => `${base}/file/${encodePath(path)}`,
     missing: (target) => `${base}/missing/${encodeURIComponent(target)}`,
   }
 }

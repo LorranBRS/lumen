@@ -45,7 +45,17 @@ export function NoteView({ id }: { id: string }) {
   return (
     <article className="note">
       <header className="note-header">
-        <p className="note-path muted small">{note.file}</p>
+        <p className="note-path muted small">
+          {note.file}
+          {source.editUrl && (
+            <>
+              {' · '}
+              <a href={source.editUrl(note.file)} target="_blank" rel="noopener noreferrer">
+                Editar no GitHub ↗
+              </a>
+            </>
+          )}
+        </p>
         <h1 className="note-title">{note.title}</h1>
         {note.tags.length > 0 && (
           <ul className="chips" aria-label="Tags">
@@ -60,7 +70,14 @@ export function NoteView({ id }: { id: string }) {
         )}
       </header>
 
-      <MarkdownView body={body} noteId={id} />
+      {body.trim() ? (
+        <MarkdownView body={body} noteId={id} />
+      ) : (
+        <p className="muted empty-note">
+          Nota vazia. O editor do Lumen chega na próxima etapa
+          {source.editUrl ? ' — por enquanto, use "Editar no GitHub" acima.' : '.'}
+        </p>
+      )}
 
       <footer className="connections">
         <section>

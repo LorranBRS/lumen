@@ -4,7 +4,7 @@
 
 Sem instalar nada, sem VPS, sem Docker. Você entra com sua conta do GitHub, escolhe ou cria um projeto, e cada nota é um arquivo Markdown (`.md`) no seu repositório.
 
-> 🚧 **Em desenvolvimento.** Etapa 1 de 6 concluída: login, projetos e leitura das notas. O editor vem a seguir (veja o [roteiro](#roteiro)).
+> 🚧 **Em desenvolvimento.** Etapa 2 de 6 concluída: login, projetos, leitura das notas e explorador de arquivos. O editor vem a seguir (veja o [roteiro](#roteiro)).
 
 ## Por que Markdown?
 
@@ -16,7 +16,7 @@ Texto puro é leve, portável (abre no Obsidian, no VS Code, no próprio GitHub)
  Site do Lumen (estático, no GitHub Pages)
    1. Entrar com token pessoal do GitHub
    2. Escolher um projeto (ou criar um novo)
-   3. Navegar pelas notas, no estilo Obsidian
+   3. Navegar e organizar as notas, no estilo Obsidian
         │  API do GitHub, direto do navegador
         ▼
  Seu repositório no GitHub  ← cada nota é um arquivo .md
@@ -33,6 +33,16 @@ Texto puro é leve, portável (abre no Obsidian, no VS Code, no próprio GitHub)
 3. Crie um **novo projeto** (um repositório privado é criado no seu GitHub com uma nota de boas-vindas) ou **abra um repositório que você já tem**, inclusive um vault do Obsidian.
 
 Na tela de projetos você também pode **renomear** e **duplicar** projetos.
+
+### Organizando as notas
+
+No explorador (barra lateral) você cria notas e pastas, e pelo botão **⋯** ou com o botão direito em um item você pode **renomear, mover, duplicar, copiar, excluir**, copiar o `[[link]]` ou abrir no GitHub. Também dá para **arrastar** arquivos e pastas para outra pasta.
+
+- **Cada operação vira um commit** no seu repositório, com uma mensagem descritiva (ex.: `Lumen: renomeia "Limites" para "Limites e Continuidade" (atualiza links em 3 notas)`). Operações com vários arquivos entram num único commit, então nada fica pela metade.
+- **Renomear ou mover atualiza os `[[links]]`** das outras notas, mantendo `#seção` e `|apelido`. Links dentro de blocos de código não são tocados.
+- Clicar num link para uma nota que não existe mostra o botão **Criar**.
+- Se o repositório mudou em outro lugar (ex.: você editou pelo GitHub), o Lumen recusa sobrescrever e pede para recarregar.
+- Na demonstração as operações funcionam, mas ficam só na memória.
 
 Quer só olhar? Use a **demonstração**, que não pede login.
 
@@ -55,7 +65,7 @@ Um projeto Lumen é um repositório com o tópico **`lumen-vault`** e um arquivo
 ## Roteiro
 
 - [x] **1. Login e projetos**: entrar com token, listar, criar, renomear, duplicar e abrir projetos; ler notas com `[[links]]`, backlinks, tags e LaTeX.
-- [ ] **2. Explorador de arquivos**: nova nota e pasta, renomear (atualizando os `[[links]]`), mover, duplicar, copiar e excluir. Cada operação vira um commit.
+- [x] **2. Explorador de arquivos**: nova nota e pasta, renomear (atualizando os `[[links]]`), mover, duplicar, copiar e excluir. Cada operação vira um commit.
 - [ ] **3. Editor Markdown** no navegador, salvando via commit.
 - [ ] **4. Busca textual.**
 - [ ] **5. Busca semântica e chat com as notas**, com fontes citadas (LLM no navegador via WebLLM ou API própria).
@@ -69,21 +79,25 @@ src/
   lib/github/client.ts         # cliente da API do GitHub (fetch puro)
   lib/project/projects.ts      # criar, renomear, duplicar e reconhecer projetos
   lib/vault/                   # fontes de notas (GitHub/demo), parser, [[links]]
+  lib/vault/operations.ts      # planeja renomear/mover/copiar/excluir (com testes)
+  lib/vault/link-rewrite.ts    # reescreve [[links]] quando um arquivo muda de lugar
   lib/markdown/                # plugins de Markdown: [[links]], #tags, callouts
   state/                       # sessão (token) e projeto aberto
   pages/                       # Login, Projetos, Nota, Tag...
-  components/                  # barra lateral, árvore, visualização, modal
+  components/                  # barra lateral, visualização, modal
+  components/explorer/         # explorador de arquivos, menu de contexto, diálogos
   demo-vault/                  # notas da demonstração
   styles/global.css            # tema claro/escuro
 ```
 
 ## Desenvolvimento
 
-Requer Node.js 20.19+ ou 22.12+.
+Requer Node.js 22.18+ (os testes rodam TypeScript direto no Node).
 
 ```bash
 npm install
 npm run dev       # http://localhost:5173
+npm test          # testes das operações de arquivo
 npm run build     # gera o site em dist/
 ```
 

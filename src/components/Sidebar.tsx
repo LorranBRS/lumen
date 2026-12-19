@@ -4,11 +4,11 @@ import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useVaultData } from '../state/VaultContext.tsx'
 import { useAuth } from '../state/AuthContext.tsx'
-import { FileTree } from './FileTree.tsx'
+import { FileExplorer } from './explorer/FileExplorer.tsx'
 
 type Tab = 'files' | 'tags'
 
-export function Sidebar({ activeId }: { activeId: string | null }) {
+export function Sidebar({ activePath }: { activePath: string | null }) {
   const { index, routes, source, truncated } = useVaultData()
   const { state: auth } = useAuth()
   const [tab, setTab] = useState<Tab>('files')
@@ -47,7 +47,7 @@ export function Sidebar({ activeId }: { activeId: string | null }) {
 
       <div className="sidebar-body">
         {tab === 'files' ? (
-          <FileTree notes={index.notes} activeId={activeId} />
+          <FileExplorer activePath={activePath} />
         ) : index.tags.length === 0 ? (
           <p className="muted pad">Nenhuma tag ainda.</p>
         ) : (

@@ -10,6 +10,7 @@ import { Layout } from '../components/Layout.tsx'
 import { HomePage } from './HomePage.tsx'
 import { NotePage } from './NotePage.tsx'
 import { TagPage } from './TagPage.tsx'
+import { AttachmentPage } from './AttachmentPage.tsx'
 import { MissingNotePage, NotFoundPage } from './NotFoundPage.tsx'
 
 /** Rotas internas do projeto. São relativas: "note/x" vira "/p/dono/repo/note/x". */
@@ -21,6 +22,7 @@ function VaultRoutesView({ source, base }: { source: VaultSource; base: string }
           <Route index element={<HomePage />} />
           <Route path="note/*" element={<NotePage />} />
           <Route path="tag/*" element={<TagPage />} />
+          <Route path="file/*" element={<AttachmentPage />} />
           <Route path="missing/:target" element={<MissingNotePage homeHref={base} />} />
           <Route path="*" element={<NotFoundPage homeHref={base} />} />
         </Routes>

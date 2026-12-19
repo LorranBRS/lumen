@@ -4,22 +4,32 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar.tsx'
-import { useVaultRoutes } from '../state/VaultContext.tsx'
+import { useVaultData } from '../state/VaultContext.tsx'
 
-/** Extrai o id da nota da URL atual (para destacar na árvore). */
-function activeNoteId(pathname: string, base: string): string | null {
-  const prefix = `${base}/note/`
-  if (!pathname.startsWith(prefix)) return null
-  try {
-    return decodeURIComponent(pathname.slice(prefix.length))
-  } catch {
-    return null
+/** Caminho do arquivo aberto agora (nota ou anexo), a partir da URL. */
+function useActivePath(): string | null {
+  const { pathname } = useLocation()
+  const { routes, index } = useVaultData()
+  const decode = (s: string) => {
+    try {
+      return decodeURIComponent(s)
+    } catch {
+      return null
+    }
   }
+  const notePrefix = `${routes.base}/note/`
+  const filePrefix = `${routes.base}/file/`
+  if (pathname.startsWith(notePrefix)) {
+    const id = decode(pathname.slice(notePrefix.length))
+    return id ? (index.byId.get(id)?.file ?? null) : null
+  }
+  if (pathname.startsWith(filePrefix)) return decode(pathname.slice(filePrefix.length))
+  return null
 }
 
 export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation()
-  const routes = useVaultRoutes()
+  const activePath = useActivePath()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   // Fecha a gaveta sempre que o usuário navega.
@@ -31,7 +41,7 @@ export function Layout({ children }: { children: ReactNode }) {
         ☰
       </button>
       <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} />
-      <Sidebar activeId={activeNoteId(location.pathname, routes.base)} />
+      <Sidebar activePath={activePath} />
       <main className="main">{children}</main>
     </div>
   )
