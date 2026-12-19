@@ -4,7 +4,7 @@
 
 Sem instalar nada, sem VPS, sem Docker. Você entra com sua conta do GitHub, escolhe ou cria um projeto, e cada nota é um arquivo Markdown (`.md`) no seu repositório.
 
-> 🚧 **Em desenvolvimento.** Etapa 3 de 6 concluída: login, projetos, explorador de arquivos e editor de notas. A busca vem a seguir (veja o [roteiro](#roteiro)).
+> 🚧 **Em desenvolvimento.** Etapa 4 de 6 concluída: login, projetos, explorador de arquivos, editor e busca. A busca semântica e o chat com as notas vêm a seguir (veja o [roteiro](#roteiro)).
 
 ## Por que Markdown?
 
@@ -54,6 +54,14 @@ Cada nota tem dois modos: **Ler** (Markdown renderizado) e **Editar** (texto pur
 - Ao digitar `[[` aparecem sugestões de notas; ao digitar `#`, de tags.
 - Atalhos: **Ctrl+B** negrito, **Ctrl+I** itálico, **Ctrl+F** buscar na nota, **Ctrl+Z** desfazer.
 
+### Buscando
+
+- **Ctrl+Shift+F** (ou a lupa na barra à esquerda) abre a busca em todas as notas. Maiúsculas e acentos não importam: `calculo` encontra "Cálculo".
+- Várias palavras: a nota precisa ter todas. `"frase exata"` entre aspas, `-palavra` para excluir, `tag:calculo` (ou `#calculo`) e `path:Pasta` para filtrar.
+- Cada resultado mostra os trechos com os termos destacados. Ao abrir a nota, os termos continuam destacados no texto.
+- **Ctrl+O** abre uma nota pelo nome (aceita apelidos e letras soltas, como `drv` para "Derivadas"). Se a nota não existe, dá para criá-la ali mesmo.
+- Tudo roda no navegador, sobre as notas já carregadas: nada é enviado a outro servidor.
+
 O botão de tema (monitor, sol ou lua) na barra à esquerda alterna entre o tema do sistema, claro e escuro.
 
 Quer só olhar? Use a **demonstração**, que não pede login.
@@ -79,7 +87,7 @@ Um projeto Lumen é um repositório com o tópico **`lumen-vault`** e um arquivo
 - [x] **1. Login e projetos**: entrar com token, listar, criar, renomear, duplicar e abrir projetos; ler notas com `[[links]]`, backlinks, tags e LaTeX.
 - [x] **2. Explorador de arquivos**: nova nota e pasta, renomear (atualizando os `[[links]]`), mover, duplicar, copiar e excluir. Cada operação vira um commit.
 - [x] **3. Editor Markdown**: modos leitura/edição, salvar com Ctrl+S ou automático (commit), rascunhos locais, sugestões de `[[links]]` e `#tags`.
-- [ ] **4. Busca textual.**
+- [x] **4. Busca textual**: busca em todas as notas (sem acento/maiúsculas, frases, exclusões, filtros de tag e pasta) com trechos destacados, e abrir nota pelo nome (Ctrl+O).
 - [ ] **5. Busca semântica e chat com as notas**, com fontes citadas (LLM no navegador via WebLLM ou API própria).
 - [ ] **6. Contexto compacto para IA** (economia de tokens), grafo de conexões e outros extras.
 
@@ -94,12 +102,14 @@ src/
   lib/vault/operations.ts      # planeja renomear/mover/copiar/excluir (com testes)
   lib/vault/link-rewrite.ts    # reescreve [[links]] quando um arquivo muda de lugar
   lib/markdown/                # plugins de Markdown: [[links]], #tags, callouts
+  lib/search/search.ts         # busca textual e por nome (com testes)
   state/                       # sessão (token), projeto aberto, tema, modo e rascunhos
   pages/                       # Login, Projetos, Nota, Tag...
   components/                  # layout, barra lateral, visualização, modal
   components/ui.tsx            # peças pequenas reaproveitadas (logo, cabeçalho, botões)
   components/explorer/         # explorador de arquivos, menu de contexto, diálogos
   components/editor/           # editor (CodeMirror 6), carregado só quando usado
+  components/search/           # painel de busca, abrir nota rápida, destaque na nota
   demo-vault/                  # notas da demonstração
   styles/global.css            # tema claro/escuro
 ```

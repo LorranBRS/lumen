@@ -49,9 +49,9 @@ export function markdownToPlainText(body: string): { headings: string[]; text: s
     line = line
       .replace(/^\s*>+\s?/, '') // citações / callouts
       .replace(/^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/, '') // listas e checklists
-      .replace(/\|/g, ' ') // colunas de tabela
 
-    lines.push(stripInline(line))
+    // Primeiro os [[links]] (que podem ter "|apelido"), depois as colunas de tabela.
+    lines.push(stripInline(line).replace(/\\?\|/g, ' '))
   }
 
   const text = lines

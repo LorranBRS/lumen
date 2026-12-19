@@ -73,6 +73,27 @@ const highlightStyle = HighlightStyle.define([
   { tag: t.list, color: 'var(--text)' },
 ])
 
+/** Textos do CodeMirror (painel Ctrl+F) em português. */
+const phrases = EditorState.phrases.of({
+  Find: 'Buscar',
+  Replace: 'Substituir',
+  next: 'próximo',
+  previous: 'anterior',
+  all: 'todos',
+  'match case': 'maiúsculas',
+  regexp: 'regex',
+  'by word': 'palavra inteira',
+  replace: 'substituir',
+  'replace all': 'substituir todos',
+  close: 'fechar',
+  'current match': 'ocorrência atual',
+  'on line': 'na linha',
+  'replaced match on line $': 'substituído na linha $',
+  'replaced $ matches': '$ ocorrências substituídas',
+  'Go to line': 'Ir para a linha',
+  go: 'ir',
+})
+
 const theme = EditorView.theme({
   '&': { color: 'var(--text)', backgroundColor: 'transparent', fontSize: '1.04rem' },
   '&.cm-focused': { outline: 'none' },
@@ -235,6 +256,7 @@ export default function MarkdownEditor({ initialText, onChange, onSave, suggesti
           closeBrackets(),
           highlightSelectionMatches(),
           search({ top: true }),
+          phrases,
           EditorView.lineWrapping,
           EditorState.allowMultipleSelections.of(true),
           markdown({ base: markdownLanguage, extensions: [frontmatter] }), // inclui tabelas, tarefas e ~~riscado~~ (GFM)

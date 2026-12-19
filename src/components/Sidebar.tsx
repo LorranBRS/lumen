@@ -1,14 +1,15 @@
 // Barra lateral do projeto: nome do projeto e o painel escolhido no ribbon
-// (explorador de arquivos ou lista de tags).
+// (explorador de arquivos, busca ou lista de tags).
 
 import { Link, NavLink } from 'react-router-dom'
 import { ExternalLink, Hash, TriangleAlert } from 'lucide-react'
 import { useVaultData } from '../state/VaultContext.tsx'
 import { FileExplorer } from './explorer/FileExplorer.tsx'
+import { SearchPanel } from './search/SearchPanel.tsx'
 
-export type Panel = 'files' | 'tags'
+export type Panel = 'files' | 'search' | 'tags'
 
-export function Sidebar({ panel, activePath }: { panel: Panel; activePath: string | null }) {
+export function Sidebar({ panel, activePath, searchFocus }: { panel: Panel; activePath: string | null; searchFocus: number }) {
   const { index, routes, source, truncated } = useVaultData()
 
   return (
@@ -44,6 +45,8 @@ export function Sidebar({ panel, activePath }: { panel: Panel; activePath: strin
       <div className="sidebar-body">
         {panel === 'files' ? (
           <FileExplorer activePath={activePath} />
+        ) : panel === 'search' ? (
+          <SearchPanel focusSignal={searchFocus} />
         ) : (
           <div className="panel">
             <div className="panel-title">Tags</div>

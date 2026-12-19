@@ -3,8 +3,8 @@
 //   ┌────┬──────────────┬──────────────────────────────┐
 //   │ ri │  barra       │  cabeçalho (migalhas, ações) │
 //   │ bb │  lateral     ├──────────────────────────────┤
-//   │ on │ (arquivos ou │  conteúdo da página          │
-//   │    │  tags)       │                              │
+//   │ on │ (arquivos,   │  conteúdo da página          │
+//   │    │  busca, tags)│                              │
 //   └────┴──────────────┴──────────────────────────────┘
 //
 // "Ribbon" é a faixa fina de ícones à esquerda. No computador a barra lateral
@@ -12,9 +12,10 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { FolderTree, Hash, LayoutGrid, LogIn } from 'lucide-react'
+import { FileSearch, FolderTree, Hash, LayoutGrid, LogIn, Search } from 'lucide-react'
 import { Sidebar, type Panel } from './Sidebar.tsx'
 import { LayoutContext, ThemeToggle } from './ui.tsx'
+import { QuickSwitcher } from './search/QuickSwitcher.tsx'
 import { useVaultData } from '../state/VaultContext.tsx'
 import { useAuth } from '../state/AuthContext.tsx'
 
@@ -49,6 +50,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const [panel, setPanel] = useState<Panel>('files')
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === 'closed')
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  // Muda a cada pedido de "abrir a busca": o painel usa para pôr o cursor no campo.
+  const [searchFocus, setSearchFocus] = useState(0)
 
   // No celular, fecha a gaveta sempre que o usuário navega.
   useEffect(() => setDrawerOpen(false), [location.pathname])
@@ -76,6 +80,34 @@ export function Layout({ children }: { children: ReactNode }) {
     }
   }
 
+  /** Mostra o painel de busca com o cursor no campo (atalho Ctrl+Shift+F). */
+  const openSearch = useCallback(() => {
+    setPanel('search')
+    setCollapsed(false)
+    localStorage.setItem(SIDEBAR_KEY, 'open')
+    if (MOBILE.matches) setDrawerOpen(true)
+    setSearchFocus((n) => n + 1)
+  }, [])
+
+  // Atalhos globais: Ctrl+Shift+F (buscar nas notas) e Ctrl+O (abrir nota pelo nome).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const key = e.key.toLowerCase()
+      if (e.shiftKey && key === 'f') {
+        e.preventDefault()
+        e.stopPropagation() // não deixa o editor abrir a busca dele
+        openSearch()
+      } else if (!e.shiftKey && key === 'o') {
+        e.preventDefault()
+        setSwitcherOpen(true)
+      }
+    }
+    // true = fase de captura: roda antes do editor, que tem atalhos parecidos.
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [openSearch])
+
   const api = useMemo(() => ({ toggleSidebar }), [toggleSidebar])
 
   const ribbonButton = (id: Panel, label: string, Icon: typeof FolderTree) => (
@@ -84,7 +116,10 @@ export function Layout({ children }: { children: ReactNode }) {
       title={label}
       aria-label={label}
       aria-pressed={panel === id && !collapsed}
-      onClick={() => choosePanel(id)}
+      onClick={() => {
+        choosePanel(id)
+        if (id === 'search') setSearchFocus((n) => n + 1)
+      }}
     >
       <Icon size={18} />
     </button>
@@ -97,7 +132,16 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="side">
           <nav className="ribbon" aria-label="Painéis">
             {ribbonButton('files', 'Arquivos', FolderTree)}
+            {ribbonButton('search', 'Buscar (Ctrl+Shift+F)', Search)}
             {ribbonButton('tags', 'Tags', Hash)}
+            <button
+              className="icon-btn"
+              title="Abrir nota pelo nome (Ctrl+O)"
+              aria-label="Abrir nota pelo nome"
+              onClick={() => setSwitcherOpen(true)}
+            >
+              <FileSearch size={18} />
+            </button>
             <span className="ribbon-spacer" />
             <ThemeToggle />
             <Link to="/" className="icon-btn" title="Todos os projetos" aria-label="Todos os projetos">
@@ -113,10 +157,11 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
             )}
           </nav>
-          <Sidebar panel={panel} activePath={activePath} />
+          <Sidebar panel={panel} activePath={activePath} searchFocus={searchFocus} />
         </div>
         <main className="main">{children}</main>
       </div>
+      {switcherOpen && <QuickSwitcher onClose={() => setSwitcherOpen(false)} />}
     </LayoutContext.Provider>
   )
 }

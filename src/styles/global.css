@@ -1730,3 +1730,238 @@ img.embed-missing {
     align-items: stretch;
   }
 }
+
+/* =========================================================================
+   Busca (painel lateral, destaque na nota e "abrir nota rápida")
+   ========================================================================= */
+
+:root {
+  --mark-bg: rgb(255 196 0 / 0.38);
+  --mark-text: inherit;
+}
+[data-theme='dark'] {
+  --mark-bg: rgb(255 200 70 / 0.28);
+}
+
+mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: var(--mark-bg);
+  color: var(--mark-text);
+}
+::highlight(lumen-search) {
+  background-color: var(--mark-bg);
+  color: inherit;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  min-width: 1.5em;
+  justify-content: center;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font: 600 0.7rem/1.5 var(--font-ui, inherit);
+}
+
+.search-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.search-box {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0 10px 8px;
+}
+.search-box > svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.search-box input:not([type='checkbox'], [type='radio']) {
+  height: 32px;
+  padding: 0 30px 0 32px;
+  font-size: 0.88rem;
+}
+/* Esconde o "x" nativo do campo de busca: usamos o nosso botão. */
+.search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-box .icon-btn {
+  position: absolute;
+  right: 3px;
+}
+
+.search-help {
+  padding: 4px 16px 16px;
+  line-height: 1.5;
+}
+.search-help p {
+  margin: 6px 0;
+}
+.search-help ul {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.search-help li {
+  padding: 3px 0;
+}
+.search-help code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  color: var(--accent-text);
+  font-size: 0.8rem;
+}
+
+.search-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 24px;
+  transition: opacity 0.1s;
+}
+.search-results.stale {
+  opacity: 0.6;
+}
+.search-results ul {
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+}
+.search-summary {
+  margin: 0 0 6px;
+  padding: 0 16px;
+}
+.search-result {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.search-result:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.result-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.result-title > svg {
+  flex: none;
+}
+.result-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.result-folder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.result-title .count {
+  margin-left: auto;
+}
+.result-snippet {
+  display: block;
+  margin: 3px 0 0 20px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* Abrir nota rápida (Ctrl+O): caixa no alto da tela, como uma paleta de comandos. */
+.quick-switcher {
+  width: min(94vw, 560px);
+  margin-top: 12vh;
+  overflow: hidden;
+}
+.switcher-box input:not([type='checkbox'], [type='radio']) {
+  height: 50px;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1rem;
+  box-shadow: none;
+}
+.switcher-list {
+  max-height: min(50vh, 380px);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+.switcher-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.switcher-list li.selected {
+  background: var(--bg-active);
+}
+.switcher-list li.create {
+  color: var(--accent-text);
+}
+.switcher-list li.switcher-empty {
+  cursor: default;
+}
+.switcher-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.switcher-folder {
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.switcher-hint {
+  display: flex;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+}
+.switcher-hint span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+@media (max-width: 600px) {
+  .quick-switcher {
+    margin-top: 8px;
+  }
+  .switcher-hint {
+    display: none;
+  }
+}

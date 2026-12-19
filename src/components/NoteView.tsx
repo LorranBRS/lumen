@@ -1,7 +1,7 @@
 // Exibe uma nota: no modo leitura (Markdown formatado, com conexões) ou no modo
 // edição (texto, ver editor/NoteEditView.tsx). Ctrl+E alterna entre os dois.
 
-import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, CornerDownLeft, ExternalLink, FileText, PenLine } from 'lucide-react'
 import { useVaultData, useVaultRoutes } from '../state/VaultContext.tsx'
@@ -10,6 +10,7 @@ import { MarkdownView } from './MarkdownView.tsx'
 import { ModeToggle, ViewHeader, crumbsFromPath } from './ui.tsx'
 import { NoteEditView } from './editor/NoteEditView.tsx'
 import { setViewMode, toggleViewMode, useViewMode } from '../state/viewMode.ts'
+import { useSearchHighlight } from './search/useSearchHighlight.ts'
 
 /**
  * Muitas notas começam com "# Título" igual ao nome do arquivo. Como já mostramos
@@ -53,6 +54,8 @@ function NoteReadView({ id }: { id: string }) {
 
   const body = useMemo(() => stripDuplicateTitle(splitFrontmatter(raw).body, note.title), [raw, note.title])
   const words = useMemo(() => countWords(body), [body])
+  const articleRef = useRef<HTMLElement>(null)
+  useSearchHighlight(articleRef, id, body)
   const backlinks = useMemo(() => index.backlinks(id), [index, id])
   const outgoing = useMemo(() => {
     const ids = note.links.map((l) => index.resolveNote(l, id)).filter((x): x is string => !!x && x !== id)
@@ -92,7 +95,7 @@ function NoteReadView({ id }: { id: string }) {
   return (
     <>
       <ViewHeader crumbs={crumbsFromPath(note.file, note.title)} actions={actions} />
-      <article className="view-content note">
+      <article className="view-content note" ref={articleRef}>
         <header className="note-header">
           <h1 className="note-title">{note.title}</h1>
           <div className="note-meta">
