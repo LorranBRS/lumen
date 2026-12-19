@@ -1,0 +1,66 @@
+# Publica o site no GitHub Pages a cada push na branch main.
+#
+# Funciona como uma "linha de montagem" que roda nos servidores do GitHub:
+#   1. baixa o repositório
+#   2. instala as dependências
+#   3. gera o site (npm run build -> pasta dist/, com as notas do /vault)
+#   4. envia o dist/ para o GitHub Pages
+#
+# Pré-requisito (uma vez só): Settings > Pages > Source = "GitHub Actions".
+
+name: Deploy no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Permite rodar manualmente pela aba Actions ("Run workflow").
+  workflow_dispatch:
+
+# Permissões mínimas: ler o código e publicar no Pages. Nada além disso.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Se dois pushes chegarem em sequência, cancela o deploy antigo e fica só o mais novo.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v5
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar o site
+        run: npm run build
+
+      - name: Configurar o GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar o site gerado
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
