@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import { useFollowChange } from '../hooks/useFollowChange.ts'
 import { useVaultData } from '../state/VaultContext.tsx'
 import { NotFoundPage } from './NotFoundPage.tsx'
+import { ViewHeader, crumbsFromPath } from '../components/ui.tsx'
 
 const IMAGE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i
 
@@ -27,25 +28,31 @@ export function AttachmentPage() {
   if (!entry) return follow ? <Navigate to={follow} replace /> : <NotFoundPage what={`o arquivo "${path}"`} homeHref={routes.home} />
 
   return (
-    <article className="note">
-      <p className="note-path muted small">{path}</p>
-      <h1 className="note-title">{path.split('/').pop()}</h1>
-      {IMAGE.test(path) ? (
-        url ? (
-          <img className="attachment-preview" src={url} alt={path} />
+    <>
+      <ViewHeader crumbs={crumbsFromPath(path)} />
+      <article className="view-content note">
+        <h1 className="note-title">{path.split('/').pop()}</h1>
+        {IMAGE.test(path) ? (
+          url ? (
+            <img className="attachment-preview" src={url} alt={path} />
+          ) : (
+            <p className="muted">Carregando…</p>
+          )
         ) : (
-          <p className="muted">Carregando…</p>
-        )
-      ) : (
-        <p className="muted">
-          Pré-visualização indisponível para este tipo de arquivo.{' '}
-          {source.externalUrl && (
-            <a href={`${source.externalUrl}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`} target="_blank" rel="noopener noreferrer">
-              Abrir no GitHub ↗
-            </a>
-          )}
-        </p>
-      )}
-    </article>
+          <p className="muted">
+            Pré-visualização indisponível para este tipo de arquivo.{' '}
+            {source.externalUrl && (
+              <a
+                href={`${source.externalUrl}/blob/HEAD/${path.split('/').map(encodeURIComponent).join('/')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir no GitHub ↗
+              </a>
+            )}
+          </p>
+        )}
+      </article>
+    </>
   )
 }

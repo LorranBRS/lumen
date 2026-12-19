@@ -1,9 +1,11 @@
 // Menu flutuante (clique direito ou botão "⋯") com as ações de um item.
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 export interface MenuItem {
   label: string
+  /** Ícone opcional à esquerda do texto. */
+  icon?: ReactNode
   onSelect(): void
   danger?: boolean
   /** Linha separadora antes deste item. */
@@ -62,6 +64,9 @@ export function ContextMenu({ x, y, items, onClose }: { x: number; y: number; it
               item.onSelect()
             }}
           >
+            <span className="menu-icon" aria-hidden>
+              {item.icon}
+            </span>
             {item.label}
           </button>
         </li>

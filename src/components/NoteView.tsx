@@ -1,10 +1,12 @@
-// Exibe uma nota completa: título, tags, conteúdo e painel de conexões.
+// Exibe uma nota completa: cabeçalho fixo, título, tags, conteúdo e conexões.
 
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowUpRight, CornerDownLeft, ExternalLink, FileText } from 'lucide-react'
 import { useVaultData, useVaultRoutes } from '../state/VaultContext.tsx'
 import { splitFrontmatter } from '../lib/vault/parse.ts'
 import { MarkdownView } from './MarkdownView.tsx'
+import { ViewHeader, crumbsFromPath } from './ui.tsx'
 
 /**
  * Muitas notas começam com "# Título" igual ao nome do arquivo. Como já mostramos
@@ -16,6 +18,11 @@ function stripDuplicateTitle(body: string, title: string): string {
   return body
 }
 
+/** Conta palavras do texto (aproximado: ignora sinais de Markdown). */
+function countWords(text: string): number {
+  return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
+}
+
 export function NoteView({ id }: { id: string }) {
   const { index, contents, routes, source } = useVaultData()
   const note = index.byId.get(id)!
@@ -24,6 +31,7 @@ export function NoteView({ id }: { id: string }) {
   const heading = searchParams.get('h')
 
   const body = useMemo(() => stripDuplicateTitle(splitFrontmatter(raw).body, note.title), [raw, note.title])
+  const words = useMemo(() => countWords(body), [body])
   const backlinks = useMemo(() => index.backlinks(id), [index, id])
   const outgoing = useMemo(() => {
     const ids = note.links.map((l) => index.resolveNote(l, id)).filter((x): x is string => !!x && x !== id)
@@ -42,58 +50,62 @@ export function NoteView({ id }: { id: string }) {
     else window.scrollTo({ top: 0 })
   }, [id, heading])
 
+  const actions = source.editUrl && (
+    <a
+      className="icon-btn"
+      href={source.editUrl(note.file)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Abrir no GitHub"
+      aria-label="Abrir no GitHub"
+    >
+      <ExternalLink size={17} />
+    </a>
+  )
+
   return (
-    <article className="note">
-      <header className="note-header">
-        <p className="note-path muted small">
-          {note.file}
-          {source.editUrl && (
-            <>
-              {' · '}
-              <a href={source.editUrl(note.file)} target="_blank" rel="noopener noreferrer">
-                Editar no GitHub ↗
-              </a>
-            </>
-          )}
-        </p>
-        <h1 className="note-title">{note.title}</h1>
-        {note.tags.length > 0 && (
-          <ul className="chips" aria-label="Tags">
+    <>
+      <ViewHeader crumbs={crumbsFromPath(note.file, note.title)} actions={actions} />
+      <article className="view-content note">
+        <header className="note-header">
+          <h1 className="note-title">{note.title}</h1>
+          <div className="note-meta">
             {note.tags.map((tag) => (
-              <li key={tag}>
-                <Link to={routes.tag(tag)} className="tag">
-                  #{tag}
-                </Link>
-              </li>
+              <Link key={tag} to={routes.tag(tag)} className="tag">
+                #{tag}
+              </Link>
             ))}
-          </ul>
+            <span className="faint small">
+              {words} {words === 1 ? 'palavra' : 'palavras'}
+            </span>
+          </div>
+        </header>
+
+        {body.trim() ? (
+          <MarkdownView body={body} noteId={id} />
+        ) : (
+          <div className="empty-note">
+            <FileText size={28} aria-hidden />
+            <p>Nota vazia.</p>
+          </div>
         )}
-      </header>
 
-      {body.trim() ? (
-        <MarkdownView body={body} noteId={id} />
-      ) : (
-        <p className="muted empty-note">
-          Nota vazia. O editor do Lumen chega na próxima etapa
-          {source.editUrl ? ' — por enquanto, use "Editar no GitHub" acima.' : '.'}
-        </p>
-      )}
-
-      <footer className="connections">
-        <section>
-          <h2>Mencionada em ({backlinks.length})</h2>
-          {backlinks.length === 0 ? (
-            <p className="muted small">Nenhuma nota aponta para esta ainda.</p>
-          ) : (
-            <NoteList notes={backlinks} />
-          )}
-        </section>
-        <section>
-          <h2>Links desta nota ({outgoing.length})</h2>
-          {outgoing.length === 0 ? <p className="muted small">Esta nota não tem links.</p> : <NoteList notes={outgoing} />}
-        </section>
-      </footer>
-    </article>
+        <footer className="connections">
+          <section className="connection-card">
+            <h2>
+              <CornerDownLeft size={14} aria-hidden /> Mencionada em <span className="count">{backlinks.length}</span>
+            </h2>
+            {backlinks.length === 0 ? <p className="faint small">Nenhuma nota aponta para esta ainda.</p> : <NoteList notes={backlinks} />}
+          </section>
+          <section className="connection-card">
+            <h2>
+              <ArrowUpRight size={14} aria-hidden /> Links desta nota <span className="count">{outgoing.length}</span>
+            </h2>
+            {outgoing.length === 0 ? <p className="faint small">Esta nota não tem links.</p> : <NoteList notes={outgoing} />}
+          </section>
+        </footer>
+      </article>
+    </>
   )
 }
 
@@ -103,8 +115,11 @@ export function NoteList({ notes }: { notes: Array<{ id: string; title: string }
     <ul className="note-list">
       {notes.map((n) => (
         <li key={n.id}>
-          <Link to={routes.note(n.id)}>{n.title}</Link>
-          {n.id.includes('/') && <span className="muted small"> — {n.id.slice(0, n.id.lastIndexOf('/'))}</span>}
+          <Link to={routes.note(n.id)}>
+            <FileText size={14} aria-hidden className="faint" />
+            <span>{n.title}</span>
+            {n.id.includes('/') && <span className="faint small">{n.id.slice(0, n.id.lastIndexOf('/'))}</span>}
+          </Link>
         </li>
       ))}
     </ul>

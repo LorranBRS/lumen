@@ -1,7 +1,7 @@
 // Tela de projetos: lista os vaults do usuário, cria novos, renomeia, duplica
 // e permite abrir qualquer repositório existente.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext.tsx'
 import { describeError, type GitHubClient, type GitHubRepo, type GitHubUser } from '../lib/github/client.ts'
@@ -15,6 +15,8 @@ import {
   validateRepoName,
 } from '../lib/project/projects.ts'
 import { Modal } from '../components/Modal.tsx'
+import { BookOpen, Copy, ExternalLink, FolderGit2, Globe, Lock, LogOut, Pencil, Plus, Search, Sparkles, X } from 'lucide-react'
+import { Logo, ThemeToggle } from '../components/ui.tsx'
 
 const projectPath = (repo: GitHubRepo) => `/p/${repo.owner.login}/${repo.name}`
 
@@ -33,11 +35,7 @@ function timeAgo(iso: string): string {
   return 'agora'
 }
 
-type Dialog =
-  | { kind: 'create' }
-  | { kind: 'rename'; repo: GitHubRepo }
-  | { kind: 'duplicate'; repo: GitHubRepo }
-  | null
+type Dialog = { kind: 'create' } | { kind: 'rename'; repo: GitHubRepo } | { kind: 'duplicate'; repo: GitHubRepo } | null
 
 export function ProjectsPage() {
   const { state, signOut } = useAuth()
@@ -98,16 +96,16 @@ function ProjectsView({
     <div className="projects-page">
       <header className="topbar">
         <span className="brand">
-          <span className="brand-mark" aria-hidden>
-            ◐
-          </span>{' '}
-          Lumen
+          <Logo size={26} /> Lumen
         </span>
-        <span className="account">
-          <img src={user.avatar_url} alt="" width={28} height={28} />
-          <span>{user.login}</span>
-          <button className="button secondary small-button" onClick={onSignOut}>
-            Sair
+        <span className="topbar-right">
+          <ThemeToggle />
+          <span className="account">
+            <img src={user.avatar_url} alt="" width={26} height={26} />
+            <span>{user.login}</span>
+          </span>
+          <button className="icon-btn" onClick={onSignOut} title="Sair" aria-label="Sair">
+            <LogOut size={17} />
           </button>
         </span>
       </header>
@@ -117,17 +115,20 @@ function ProjectsView({
         {notice && (
           <p className="banner" role="status">
             {notice}{' '}
-            <button className="link-button" onClick={() => setNotice(null)} aria-label="Fechar aviso">
-              ✕
+            <button className="icon-btn sm" onClick={() => setNotice(null)} aria-label="Fechar aviso">
+              <X size={14} />
             </button>
           </p>
         )}
 
         <section>
           <div className="section-header">
-            <h1>Seus projetos</h1>
+            <div>
+              <h1>Seus projetos</h1>
+              <p className="muted small">Cada projeto é um repositório no seu GitHub.</p>
+            </div>
             <button className="button" onClick={() => setDialog({ kind: 'create' })}>
-              + Novo projeto
+              <Plus size={16} aria-hidden /> Novo projeto
             </button>
           </div>
 
@@ -142,6 +143,7 @@ function ProjectsView({
           {!repos && !loadError && <p className="muted">Carregando seus repositórios…</p>}
           {repos && projects.length === 0 && (
             <div className="empty-state">
+              <BookOpen size={32} aria-hidden />
               <p>Você ainda não tem projetos Lumen.</p>
               <p className="muted small">Crie um novo ou abra um repositório que você já tem logo abaixo.</p>
             </div>
@@ -151,27 +153,44 @@ function ProjectsView({
             {projects.map((repo) => (
               <li key={repo.id} className="card project-card">
                 <Link to={projectPath(repo)} className="project-open">
+                  <span className="project-icon" style={{ '--hue': hueOf(repo.name) } as CSSProperties} aria-hidden>
+                    {repo.name.charAt(0).toUpperCase()}
+                  </span>
                   <span className="project-title">{repo.name}</span>
-                  <span className="muted small">{repo.owner.login}</span>
+                  <span className="faint small">{repo.owner.login}</span>
                   {repo.description && <span className="project-desc small">{repo.description}</span>}
                   <span className="project-meta small muted">
-                    <span className={`badge ${repo.private ? '' : 'public'}`}>{repo.private ? 'Privado' : 'Público'}</span>
+                    <Visibility isPrivate={repo.private} />
                     atualizado {timeAgo(repo.pushed_at ?? repo.updated_at)}
                   </span>
                 </Link>
                 <div className="project-actions">
                   <button
-                    className="link-button small"
+                    className="icon-btn sm"
                     onClick={() => setDialog({ kind: 'rename', repo })}
                     disabled={repo.permissions?.admin === false}
+                    title="Renomear"
+                    aria-label={`Renomear ${repo.name}`}
                   >
-                    Renomear
+                    <Pencil size={15} />
                   </button>
-                  <button className="link-button small" onClick={() => setDialog({ kind: 'duplicate', repo })}>
-                    Duplicar
+                  <button
+                    className="icon-btn sm"
+                    onClick={() => setDialog({ kind: 'duplicate', repo })}
+                    title="Duplicar"
+                    aria-label={`Duplicar ${repo.name}`}
+                  >
+                    <Copy size={15} />
                   </button>
-                  <a className="link-button small" href={repo.html_url} target="_blank" rel="noopener noreferrer">
-                    GitHub ↗
+                  <a
+                    className="icon-btn sm"
+                    href={repo.html_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abrir no GitHub"
+                    aria-label={`Abrir ${repo.name} no GitHub`}
+                  >
+                    <ExternalLink size={15} />
                   </a>
                 </div>
               </li>
@@ -181,23 +200,27 @@ function ProjectsView({
 
         {repos && (
           <section className="other-repos">
-            <h2>Abrir um repositório existente</h2>
+            <h2>
+              <FolderGit2 size={18} aria-hidden /> Abrir um repositório existente
+            </h2>
             <p className="muted small">
               Qualquer repositório com arquivos <code>.md</code> funciona, inclusive um vault do Obsidian.
             </p>
-            <input
-              type="search"
-              placeholder="Filtrar repositórios…"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              aria-label="Filtrar repositórios"
-            />
+            <div className="search-input">
+              <Search size={16} aria-hidden />
+              <input
+                type="search"
+                placeholder="Filtrar repositórios…"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                aria-label="Filtrar repositórios"
+              />
+            </div>
             <ul className="repo-list">
               {others.slice(0, 50).map((repo) => (
                 <li key={repo.id}>
                   <span className="repo-name">
-                    {repo.full_name}{' '}
-                    <span className={`badge ${repo.private ? '' : 'public'}`}>{repo.private ? 'Privado' : 'Público'}</span>
+                    {repo.full_name} <Visibility isPrivate={repo.private} />
                   </span>
                   <span className="repo-actions">
                     <button className="link-button small" onClick={() => addToProjects(repo)} disabled={repo.permissions?.admin === false}>
@@ -214,9 +237,9 @@ function ProjectsView({
           </section>
         )}
 
-        <p className="small muted">
-          <Link to="/demo">Ver o projeto de demonstração</Link>
-        </p>
+        <Link to="/demo" className="demo-link">
+          <Sparkles size={16} aria-hidden /> Ver o projeto de demonstração
+        </Link>
       </main>
 
       {dialog?.kind === 'create' && (
@@ -256,6 +279,24 @@ function ProjectsView({
         />
       )}
     </div>
+  )
+}
+
+// ---------- Peças ----------
+
+/** Cor estável (0–360) derivada do nome: cada projeto ganha sua cor de ícone. */
+function hueOf(name: string): number {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360
+  return h
+}
+
+function Visibility({ isPrivate }: { isPrivate: boolean }) {
+  return (
+    <span className={`badge ${isPrivate ? '' : 'public'}`}>
+      {isPrivate ? <Lock size={11} aria-hidden /> : <Globe size={11} aria-hidden />}
+      {isPrivate ? 'Privado' : 'Público'}
+    </span>
   )
 }
 
@@ -418,8 +459,8 @@ function DuplicateDialog({
       }}
     >
       <p className="muted small">
-        Cria um repositório novo com todas as notas atuais (sem o histórico de commits). Para isso o GitHub exige que o original
-        seja marcado como <em>template</em>; o Lumen faz isso automaticamente.
+        Cria um repositório novo com todas as notas atuais (sem o histórico de commits). Para isso o GitHub exige que o original seja
+        marcado como <em>template</em>; o Lumen faz isso automaticamente.
       </p>
       <NameField owner={owner} value={name} onChange={setName} label="Nome da cópia" />
       <VisibilityField isPrivate={isPrivate} onChange={setIsPrivate} />

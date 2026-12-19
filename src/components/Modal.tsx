@@ -2,6 +2,7 @@
 // O navegador já cuida de escurecer o fundo, prender o foco e fechar com Esc.
 
 import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
+import { LoaderCircle, X } from 'lucide-react'
 
 interface ModalProps {
   title: string
@@ -20,7 +21,10 @@ export function Modal({ title, children, submitLabel, busy, error, submitDisable
 
   useEffect(() => {
     const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
+    if (!dialog || dialog.open) return
+    dialog.showModal()
+    // O navegador foca o primeiro botão (o "fechar"); preferimos o primeiro campo.
+    dialog.querySelector<HTMLElement>('input:not([type=radio]):not([type=checkbox]), textarea, [role=listbox] button')?.focus()
   }, [])
 
   function handleSubmit(event: FormEvent) {
@@ -38,15 +42,28 @@ export function Modal({ title, children, submitLabel, busy, error, submitDisable
       }}
     >
       <form onSubmit={handleSubmit}>
-        <h2>{title}</h2>
-        {children}
-        {error && <p className="error small">{error}</p>}
+        <header className="modal-header">
+          <h2>{title}</h2>
+          <button type="button" className="icon-btn sm" onClick={onClose} disabled={busy} aria-label="Fechar">
+            <X size={16} />
+          </button>
+        </header>
+        <div className="modal-body">
+          {children}
+          {error && <p className="error small">{error}</p>}
+        </div>
         <div className="modal-actions">
           <button type="button" className="button secondary" onClick={onClose} disabled={busy}>
             Cancelar
           </button>
           <button type="submit" className="button" disabled={busy || submitDisabled}>
-            {busy ? 'Aguarde…' : submitLabel}
+            {busy ? (
+              <>
+                <LoaderCircle size={16} className="spin" aria-hidden /> Aguarde…
+              </>
+            ) : (
+              submitLabel
+            )}
           </button>
         </div>
       </form>

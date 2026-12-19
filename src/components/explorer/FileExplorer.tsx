@@ -27,6 +27,26 @@ import {
   type VaultSnapshot,
 } from '../../lib/vault/operations.ts'
 import { ContextMenu, type MenuItem } from './ContextMenu.tsx'
+import {
+  ChevronRight,
+  ChevronsDownUp,
+  CircleAlert,
+  CircleCheck,
+  Copy,
+  CopyPlus,
+  ExternalLink,
+  File,
+  FileImage,
+  FilePlus,
+  FolderInput,
+  FolderPlus,
+  Link2,
+  LoaderCircle,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { ConfirmDialog, FolderPickerDialog, NameDialog } from './ExplorerDialogs.tsx'
 
 // ---------- Árvore ----------
@@ -65,7 +85,9 @@ function buildTree(folders: string[], files: string[]): TreeNode {
   }
 
   const sort = (node: TreeNode) => {
-    node.children.sort((a, b) => (a.kind === 'folder') !== (b.kind === 'folder') ? (a.kind === 'folder' ? -1 : 1) : collator.compare(a.name, b.name))
+    node.children.sort((a, b) =>
+      (a.kind === 'folder') !== (b.kind === 'folder') ? (a.kind === 'folder' ? -1 : 1) : collator.compare(a.name, b.name),
+    )
     node.children.forEach(sort)
   }
   sort(root)
@@ -76,6 +98,8 @@ const ancestorsOf = (path: string) => {
   const parts = path.split('/').slice(0, -1)
   return parts.map((_, i) => parts.slice(0, i + 1).join('/'))
 }
+
+const IMAGE_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i
 
 const DRAG_TYPE = 'application/x-lumen-path'
 
@@ -175,20 +199,50 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
     const isFolder = node.kind === 'folder'
     const items: MenuItem[] = []
     if (isFolder) {
-      items.push({ label: 'Nova nota aqui', onSelect: () => setDialog({ kind: 'new-note', folder: node.path }) })
-      items.push({ label: 'Nova pasta aqui', onSelect: () => setDialog({ kind: 'new-folder', folder: node.path }) })
+      items.push({
+        label: 'Nova nota aqui',
+        icon: <FilePlus size={15} />,
+        onSelect: () => setDialog({ kind: 'new-note', folder: node.path }),
+      })
+      items.push({
+        label: 'Nova pasta aqui',
+        icon: <FolderPlus size={15} />,
+        onSelect: () => setDialog({ kind: 'new-folder', folder: node.path }),
+      })
     }
-    items.push({ label: 'Renomear…', onSelect: () => setDialog({ kind: 'rename', node }), separator: isFolder })
-    items.push({ label: 'Mover para…', onSelect: () => setDialog({ kind: 'move', node }) })
-    items.push({ label: 'Duplicar', onSelect: () => executeNow((s) => planDuplicate(s, node.path, isFolder), `"${node.name}" duplicado.`) })
-    items.push({ label: 'Copiar para…', onSelect: () => setDialog({ kind: 'copy', node }) })
-    if (node.kind === 'note') items.push({ label: 'Copiar link [[…]]', onSelect: () => copyText(`[[${node.name}]]`, 'Link'), separator: true })
-    if (node.kind === 'file') items.push({ label: 'Copiar embed ![[…]]', onSelect: () => copyText(`![[${node.name}]]`, 'Embed'), separator: true })
+    items.push({ label: 'Renomear…', icon: <Pencil size={15} />, onSelect: () => setDialog({ kind: 'rename', node }), separator: isFolder })
+    items.push({ label: 'Mover para…', icon: <FolderInput size={15} />, onSelect: () => setDialog({ kind: 'move', node }) })
+    items.push({
+      label: 'Duplicar',
+      icon: <CopyPlus size={15} />,
+      onSelect: () => executeNow((s) => planDuplicate(s, node.path, isFolder), `"${node.name}" duplicado.`),
+    })
+    items.push({ label: 'Copiar para…', icon: <Copy size={15} />, onSelect: () => setDialog({ kind: 'copy', node }) })
+    if (node.kind === 'note')
+      items.push({
+        label: 'Copiar link [[…]]',
+        icon: <Link2 size={15} />,
+        onSelect: () => copyText(`[[${node.name}]]`, 'Link'),
+        separator: true,
+      })
+    if (node.kind === 'file')
+      items.push({
+        label: 'Copiar embed ![[…]]',
+        icon: <Link2 size={15} />,
+        onSelect: () => copyText(`![[${node.name}]]`, 'Embed'),
+        separator: true,
+      })
     if (!isFolder && source.editUrl) {
       const url = source.editUrl(node.path)
-      items.push({ label: 'Editar no GitHub ↗', onSelect: () => window.open(url, '_blank', 'noopener') })
+      items.push({ label: 'Abrir no GitHub', icon: <ExternalLink size={15} />, onSelect: () => window.open(url, '_blank', 'noopener') })
     }
-    items.push({ label: 'Excluir…', onSelect: () => setDialog({ kind: 'delete', node }), danger: true, separator: true })
+    items.push({
+      label: 'Excluir…',
+      icon: <Trash2 size={15} />,
+      onSelect: () => setDialog({ kind: 'delete', node }),
+      danger: true,
+      separator: true,
+    })
     return items
   }
 
@@ -223,7 +277,10 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
     if (!raw) return
     const { path, isFolder } = JSON.parse(raw) as { path: string; isFolder: boolean }
     if (parentOf(path) === folder || path === folder) return // já está aí
-    executeNow((s) => planMove(s, path, joinPath(folder, baseName(path)), isFolder), `"${baseName(path)}" movido para "${folder || 'raiz'}".`)
+    executeNow(
+      (s) => planMove(s, path, joinPath(folder, baseName(path)), isFolder),
+      `"${baseName(path)}" movido para "${folder || 'raiz'}".`,
+    )
   }
 
   // ----- Renderização -----
@@ -232,10 +289,9 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
     return (
       <ul className="tree" role={depth === 0 ? 'tree' : 'group'}>
         {node.children.map((child) => {
-          const indent = { paddingLeft: `${depth * 12 + (child.kind === 'folder' ? 8 : 22)}px` }
           const actions = (
             <button className="row-menu" aria-label={`Ações de ${child.name}`} onClick={(e) => openMenu(e, child)}>
-              ⋯
+              <MoreHorizontal size={16} />
             </button>
           )
 
@@ -252,10 +308,8 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
                   onDrop={(e) => onDrop(e, child.path)}
                   onContextMenu={(e) => openMenu(e, child)}
                 >
-                  <button className="tree-folder" style={indent} onClick={() => toggle(child.path)}>
-                    <span className={`chevron ${isOpen ? 'open' : ''}`} aria-hidden>
-                      ▸
-                    </span>
+                  <button className="tree-folder" onClick={() => toggle(child.path)}>
+                    <ChevronRight size={14} className={`chevron ${isOpen ? 'open' : ''}`} aria-hidden />
                     {child.name}
                   </button>
                   {actions}
@@ -271,11 +325,15 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
                 <NavLink
                   to={routeFor(child.path)}
                   className={() => `tree-note ${child.kind === 'file' ? 'tree-file' : ''} ${child.path === activePath ? 'active' : ''}`}
-                  style={indent}
                   title={child.path}
                   draggable={false}
                 >
-                  {child.kind === 'file' && <span aria-hidden>🖼 </span>}
+                  {child.kind === 'file' &&
+                    (IMAGE_RE.test(child.name) ? (
+                      <FileImage size={14} className="file-icon" aria-hidden />
+                    ) : (
+                      <File size={14} className="file-icon" aria-hidden />
+                    ))}
                   {child.name}
                 </NavLink>
                 {actions}
@@ -369,9 +427,7 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
         onClose={close}
         onSubmit={() => execute((s) => planDelete(s, node.path, isFolder), `"${node.name}" excluído.`)}
       >
-        <p>
-          {isFolder ? `A pasta e os ${count} arquivos dentro dela serão removidos.` : 'O arquivo será removido do projeto.'}
-        </p>
+        <p>{isFolder ? `A pasta e os ${count} arquivos dentro dela serão removidos.` : 'O arquivo será removido do projeto.'}</p>
         <p className="muted small">Dá para recuperar depois pelo histórico de commits no GitHub.</p>
       </ConfirmDialog>
     )
@@ -379,14 +435,41 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
 
   return (
     <div className="explorer">
-      <div className="explorer-toolbar">
-        <button className="icon-button" onClick={() => setDialog({ kind: 'new-note', folder: '' })} disabled={busy} title="Nova nota">
-          ＋ Nota
-        </button>
-        <button className="icon-button" onClick={() => setDialog({ kind: 'new-folder', folder: '' })} disabled={busy} title="Nova pasta">
-          ＋ Pasta
-        </button>
-        {busy && <span className="saving small muted">Salvando…</span>}
+      <div className="panel-title">
+        <span>Arquivos</span>
+        {busy && (
+          <span className="saving" title="Salvando no GitHub…">
+            <LoaderCircle size={14} className="spin" aria-hidden /> Salvando…
+          </span>
+        )}
+        <span className="panel-actions">
+          <button
+            className="icon-btn sm"
+            onClick={() => setDialog({ kind: 'new-note', folder: '' })}
+            disabled={busy}
+            title="Nova nota"
+            aria-label="Nova nota"
+          >
+            <FilePlus size={16} />
+          </button>
+          <button
+            className="icon-btn sm"
+            onClick={() => setDialog({ kind: 'new-folder', folder: '' })}
+            disabled={busy}
+            title="Nova pasta"
+            aria-label="Nova pasta"
+          >
+            <FolderPlus size={16} />
+          </button>
+          <button
+            className="icon-btn sm"
+            onClick={() => setOpen(new Set())}
+            title="Recolher todas as pastas"
+            aria-label="Recolher todas as pastas"
+          >
+            <ChevronsDownUp size={16} />
+          </button>
+        </span>
       </div>
 
       {/* A área vazia da árvore aceita itens soltos = mover para a raiz. */}
@@ -396,16 +479,17 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
         onDragLeave={() => setDropTarget(null)}
         onDrop={(e) => onDrop(e, '')}
       >
-        {tree.children.length === 0 ? <p className="muted pad small">Projeto vazio. Crie a primeira nota.</p> : renderChildren(tree, 0)}
+        {tree.children.length === 0 ? <p className="faint pad small">Projeto vazio. Crie a primeira nota.</p> : renderChildren(tree, 0)}
       </div>
 
       {status && (
-        <p className={`explorer-status small ${status.tone === 'error' ? 'error' : ''}`} role="status">
-          {status.text}
-          <button className="link-button" aria-label="Fechar" onClick={() => setStatus(null)}>
-            ✕
+        <div className={`toast ${status.tone}`} role="status">
+          {status.tone === 'ok' ? <CircleCheck size={16} aria-hidden /> : <CircleAlert size={16} aria-hidden />}
+          <span>{status.text}</span>
+          <button className="icon-btn sm" aria-label="Fechar" onClick={() => setStatus(null)}>
+            <X size={14} />
           </button>
-        </p>
+        </div>
       )}
 
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.node)} onClose={() => setMenu(null)} />}

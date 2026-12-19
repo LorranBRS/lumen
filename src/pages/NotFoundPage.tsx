@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useVaultData } from '../state/VaultContext.tsx'
 import { planCreateNote } from '../lib/vault/operations.ts'
 import { describeError } from '../lib/github/client.ts'
+import { FilePlus, SearchX } from 'lucide-react'
+import { ViewHeader } from '../components/ui.tsx'
 
 /** Página para rotas inexistentes ou notas que não estão no projeto. */
 export function NotFoundPage({ what = 'esta página', homeHref = '/' }: { what?: string; homeHref?: string }) {
@@ -11,13 +13,17 @@ export function NotFoundPage({ what = 'esta página', homeHref = '/' }: { what?:
   }, [])
 
   return (
-    <article className="note">
-      <h1 className="note-title">Não encontrado</h1>
-      <p>Não achei {what}.</p>
-      <p>
-        <Link to={homeHref}>Voltar ao início</Link>
-      </p>
-    </article>
+    <>
+      <ViewHeader crumbs={[{ label: 'Não encontrado' }]} />
+      <div className="view-content empty-page">
+        <SearchX size={36} aria-hidden />
+        <h1>Não encontrado</h1>
+        <p className="muted">Não achei {what}.</p>
+        <Link to={homeHref} className="button secondary">
+          Voltar ao início
+        </Link>
+      </div>
+    </>
   )
 }
 
@@ -52,18 +58,22 @@ export function MissingNotePage({ homeHref }: { homeHref: string }) {
   }
 
   return (
-    <article className="note">
-      <h1 className="note-title">{name}</h1>
-      <p className="muted">Esta nota ainda não existe.</p>
-      <p>
-        <button className="button" onClick={create} disabled={busy}>
-          {busy ? 'Criando…' : `Criar "${target}"`}
-        </button>
-      </p>
-      {error && <p className="error small">{error}</p>}
-      <p>
-        <Link to={homeHref}>Voltar ao início do projeto</Link>
-      </p>
-    </article>
+    <>
+      <ViewHeader crumbs={[...(folder ? folder.split('/').map((label) => ({ label })) : []), { label: name }]} />
+      <div className="view-content empty-page">
+        <FilePlus size={36} aria-hidden />
+        <h1>{name}</h1>
+        <p className="muted">Esta nota ainda não existe.</p>
+        <div className="button-row">
+          <button className="button" onClick={create} disabled={busy}>
+            {busy ? 'Criando…' : `Criar "${target}"`}
+          </button>
+          <Link to={homeHref} className="button secondary">
+            Voltar ao início
+          </Link>
+        </div>
+        {error && <p className="error small">{error}</p>}
+      </div>
+    </>
   )
 }

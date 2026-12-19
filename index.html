@@ -3,9 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Vault de notas de estudo publicado com Lumen" />
+    <meta name="description" content="Lumen: notas em Markdown no estilo Obsidian, guardadas no seu próprio GitHub." />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="theme-color" content="#6d5ce8" />
     <title>Lumen</title>
+    <!-- Aplica o tema salvo antes de a página aparecer (evita "piscar" branco). Ver src/state/theme.ts -->
+    <script>
+      try {
+        var t = localStorage.getItem("lumen.theme")
+        var dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+        document.documentElement.dataset.theme = dark ? "dark" : "light"
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useVaultData } from '../state/VaultContext.tsx'
 import { NoteList, NoteView } from '../components/NoteView.tsx'
+import { ViewHeader } from '../components/ui.tsx'
 
 /**
  * Página inicial de um projeto: mostra a nota definida em .lumen/config.json ("homeNote").
@@ -17,16 +18,19 @@ export function HomePage() {
   if (homeId) return <NoteView key={homeId} id={homeId} />
 
   return (
-    <article className="note">
-      <h1 className="note-title">{source.label}</h1>
-      {index.notes.length === 0 ? (
-        <p className="muted">Este projeto ainda não tem notas (arquivos .md).</p>
-      ) : (
-        <>
-          <p className="muted">{index.notes.length} notas</p>
-          <NoteList notes={index.notes} />
-        </>
-      )}
-    </article>
+    <>
+      <ViewHeader crumbs={[{ label: source.label }]} />
+      <article className="view-content note">
+        <h1 className="note-title">{source.label}</h1>
+        {index.notes.length === 0 ? (
+          <p className="muted">Este projeto ainda não tem notas. Crie a primeira pela barra lateral.</p>
+        ) : (
+          <>
+            <p className="muted">{index.notes.length} notas</p>
+            <NoteList notes={index.notes} />
+          </>
+        )}
+      </article>
+    </>
   )
 }

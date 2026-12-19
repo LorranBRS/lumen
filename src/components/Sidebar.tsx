@@ -1,80 +1,70 @@
-// Barra lateral do projeto: navegação por arquivos ou por tags, e conta do usuário.
+// Barra lateral do projeto: nome do projeto e o painel escolhido no ribbon
+// (explorador de arquivos ou lista de tags).
 
-import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { ExternalLink, Hash, TriangleAlert } from 'lucide-react'
 import { useVaultData } from '../state/VaultContext.tsx'
-import { useAuth } from '../state/AuthContext.tsx'
 import { FileExplorer } from './explorer/FileExplorer.tsx'
 
-type Tab = 'files' | 'tags'
+export type Panel = 'files' | 'tags'
 
-export function Sidebar({ activePath }: { activePath: string | null }) {
+export function Sidebar({ panel, activePath }: { panel: Panel; activePath: string | null }) {
   const { index, routes, source, truncated } = useVaultData()
-  const { state: auth } = useAuth()
-  const [tab, setTab] = useState<Tab>('files')
 
   return (
     <nav className="sidebar" aria-label="Navegação do projeto">
       <header className="sidebar-header">
-        <Link to="/" className="back-link small" title="Voltar à lista de projetos">
-          ← Projetos
-        </Link>
-        <Link to={routes.home} className="project-name" title={source.label}>
-          {source.label}
-        </Link>
-        <span className="muted small">
-          {index.notes.length} notas
-          {source.externalUrl && (
-            <>
-              {' · '}
-              <a href={source.externalUrl} target="_blank" rel="noopener noreferrer">
-                GitHub ↗
-              </a>
-            </>
-          )}
-        </span>
-        {truncated && <p className="error small">Repositório grande demais: nem todos os arquivos foram listados.</p>}
+        <div className="project-heading">
+          <Link to={routes.home} className="project-name" title={source.label}>
+            {source.label}
+          </Link>
+          <span className="faint small">
+            {index.notes.length} {index.notes.length === 1 ? 'nota' : 'notas'}
+          </span>
+        </div>
+        {source.externalUrl && (
+          <a
+            className="icon-btn"
+            href={source.externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Abrir repositório no GitHub"
+            aria-label="Abrir repositório no GitHub"
+          >
+            <ExternalLink size={16} />
+          </a>
+        )}
       </header>
-
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'files'} className={tab === 'files' ? 'active' : ''} onClick={() => setTab('files')}>
-          Arquivos
-        </button>
-        <button role="tab" aria-selected={tab === 'tags'} className={tab === 'tags' ? 'active' : ''} onClick={() => setTab('tags')}>
-          Tags
-        </button>
-      </div>
+      {truncated && (
+        <p className="sidebar-warning small">
+          <TriangleAlert size={14} /> Repositório grande demais: nem todos os arquivos foram listados.
+        </p>
+      )}
 
       <div className="sidebar-body">
-        {tab === 'files' ? (
+        {panel === 'files' ? (
           <FileExplorer activePath={activePath} />
-        ) : index.tags.length === 0 ? (
-          <p className="muted pad">Nenhuma tag ainda.</p>
         ) : (
-          <ul className="tag-list">
-            {index.tags.map(({ tag, count }) => (
-              <li key={tag}>
-                <NavLink to={routes.tag(tag)} className={({ isActive }) => (isActive ? 'active' : '')}>
-                  <span>#{tag}</span>
-                  <span className="muted small">{count}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          <div className="panel">
+            <div className="panel-title">Tags</div>
+            {index.tags.length === 0 ? (
+              <p className="faint small pad">Nenhuma tag ainda. Escreva #tag numa nota.</p>
+            ) : (
+              <ul className="tag-list">
+                {index.tags.map(({ tag, count }) => (
+                  <li key={tag}>
+                    <NavLink to={routes.tag(tag)} className={({ isActive }) => (isActive ? 'active' : '')}>
+                      <Hash size={14} className="faint" aria-hidden />
+                      <span className="tag-name">{tag}</span>
+                      <span className="count">{count}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
-
-      <footer className="sidebar-footer">
-        {auth.status === 'signed-in' ? (
-          <span className="account small">
-            <img src={auth.user.avatar_url} alt="" width={20} height={20} /> {auth.user.login}
-          </span>
-        ) : (
-          <Link to="/" className="small">
-            Entrar com GitHub
-          </Link>
-        )}
-      </footer>
     </nav>
   )
 }
