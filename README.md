@@ -28,7 +28,7 @@ Texto puro é leve, portável (abre no Obsidian, no VS Code, no próprio GitHub)
 
 ## Usando
 
-1. Abra o Lumen e clique em **Criar token no GitHub**. O link já vem com o escopo `repo` marcado. Escolha a validade, clique em *Generate token* e copie o código.
+1. Abra o Lumen, clique em **Entrar com GitHub** e depois em **Criar token no GitHub**. O link já vem com o escopo `repo` marcado. Escolha a validade, clique em *Generate token* e copie o código.
 2. Cole o token no Lumen e clique em **Entrar**.
 3. Crie um **novo projeto** (um repositório privado é criado no seu GitHub com uma nota de boas-vindas) ou **abra um repositório que você já tem**, inclusive um vault do Obsidian.
 
@@ -104,7 +104,7 @@ src/
   lib/markdown/                # plugins de Markdown: [[links]], #tags, callouts
   lib/search/search.ts         # busca textual e por nome (com testes)
   state/                       # sessão (token), projeto aberto, tema, modo e rascunhos
-  pages/                       # Login, Projetos, Nota, Tag...
+  pages/                       # Página inicial, Login, Projetos, Nota, Tag...
   components/                  # layout, barra lateral, visualização, modal
   components/ui.tsx            # peças pequenas reaproveitadas (logo, cabeçalho, botões)
   components/explorer/         # explorador de arquivos, menu de contexto, diálogos

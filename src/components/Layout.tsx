@@ -152,7 +152,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 <img src={auth.user.avatar_url} alt={auth.user.login} width={26} height={26} />
               </Link>
             ) : (
-              <Link to="/" className="icon-btn" title="Entrar com GitHub" aria-label="Entrar com GitHub">
+              <Link to="/entrar" className="icon-btn" title="Entrar com GitHub" aria-label="Entrar com GitHub">
                 <LogIn size={18} />
               </Link>
             )}

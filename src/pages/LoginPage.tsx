@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext.tsx'
-import { ArrowRight, ExternalLink, KeyRound, LoaderCircle, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, KeyRound, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { Logo, ThemeToggle } from '../components/ui.tsx'
 
 // O link já abre a página do GitHub com o escopo "repo" marcado e o nome "Lumen".
@@ -26,6 +26,9 @@ export function LoginPage() {
 
   return (
     <div className="auth-page">
+      <Link to="/" className="auth-back">
+        <ArrowLeft size={16} aria-hidden /> Voltar
+      </Link>
       <div className="auth-corner">
         <ThemeToggle />
       </div>
@@ -34,7 +37,7 @@ export function LoginPage() {
           <Logo size={40} />
           <h1>Lumen</h1>
         </div>
-        <p className="auth-tagline">Suas notas em Markdown, guardadas no seu próprio GitHub. Sem instalar nada.</p>
+        <p className="auth-tagline">Entre com um token de acesso do GitHub. Leva um minuto e você só faz isso uma vez por dispositivo.</p>
 
         <ol className="steps">
           <li>
