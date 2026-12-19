@@ -3,8 +3,9 @@
 
 import { createContext, useContext, useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Monitor, Moon, PanelLeft, Sun } from 'lucide-react'
+import { BookOpen, ChevronRight, Monitor, Moon, PanelLeft, Pencil, Sun } from 'lucide-react'
 import { setTheme, useThemePreference, type ThemePreference } from '../state/theme.ts'
+import { toggleViewMode, useViewMode } from '../state/viewMode.ts'
 
 /** O Layout de um projeto oferece o botão de mostrar/ocultar a barra lateral. */
 export interface LayoutApi {
@@ -97,4 +98,21 @@ export function crumbsFromPath(path: string, last?: string): Crumb[] {
   const crumbs: Crumb[] = parts.slice(0, -1).map((label) => ({ label }))
   crumbs.push({ label: last ?? parts[parts.length - 1] })
   return crumbs
+}
+
+/** Alterna a nota entre leitura e edição (atalho: Ctrl+E). */
+export function ModeToggle() {
+  const mode = useViewMode()
+  const editing = mode === 'edit'
+  const label = editing ? 'Ler' : 'Editar'
+  return (
+    <button
+      className={`mode-toggle ${editing ? '' : 'primary'}`}
+      onClick={toggleViewMode}
+      title={`${editing ? 'Ver a nota formatada' : 'Editar o texto da nota'} (Ctrl+E)`}
+    >
+      {editing ? <BookOpen size={16} aria-hidden /> : <Pencil size={16} aria-hidden />}
+      <span>{label}</span>
+    </button>
+  )
 }

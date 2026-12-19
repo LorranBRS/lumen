@@ -1628,3 +1628,105 @@ img.embed-missing {
     align-items: flex-start;
   }
 }
+
+/* =========================================================================
+   Editor (modo edição)
+   ========================================================================= */
+
+/* Botão Ler/Editar no cabeçalho */
+.mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.mode-toggle:hover {
+  background: var(--bg-hover);
+}
+.mode-toggle.primary {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.mode-toggle.primary:hover {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* "Salvo", "Não salvo", "Salvando…" */
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 2px;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.save-status.dirty {
+  color: var(--warning);
+}
+.save-status.saving-now {
+  color: var(--accent-text);
+}
+.save-status.error {
+  color: var(--danger);
+}
+.save-status .dot,
+.unsaved-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.unsaved-dot {
+  flex: none;
+  margin-left: auto;
+  color: var(--warning);
+}
+
+.tree-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.note.editing .note-title {
+  margin-bottom: 20px;
+}
+.edit-hint {
+  margin: -12px 0 16px;
+}
+.markdown-editor {
+  min-height: 50vh;
+}
+
+@media (max-width: 600px) {
+  .mode-toggle span,
+  .save-status:not(.error) {
+    font-size: 0;
+    gap: 0;
+  }
+  .mode-toggle {
+    padding: 0 8px;
+  }
+  .banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

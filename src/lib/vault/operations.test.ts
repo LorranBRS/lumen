@@ -96,3 +96,12 @@ test('validações', () => {
   assert.throws(() => ops.planMove(s, 'Calculo', 'Calculo/Sub', true), /dentro dela mesma/)
   assert.equal(ops.planMove(s, 'Home.md', 'home.md', false).changes.length, 2, 'mudar só maiúsculas é permitido')
 })
+
+test('editar nota: grava o texto novo e ignora quando nada mudou', () => {
+  const snap = snapshot({ 'Nota.md': 'antes' })
+  const plan = ops.planEditNote(snap, 'Nota.md', 'depois')
+  assert.deepEqual(writes(plan), { 'Nota.md': 'depois' })
+  assert.equal(plan.message, 'Lumen: edita "Nota"')
+  assert.deepEqual(ops.planEditNote(snap, 'Nota.md', 'antes').changes, [])
+  assert.throws(() => ops.planEditNote(snap, 'Sumiu.md', 'x'), ops.OperationError)
+})

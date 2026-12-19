@@ -115,6 +115,23 @@ export function planCreateFolder(snap: VaultSnapshot, parent: string, name: stri
   }
 }
 
+// ---------- Editar ----------
+
+/**
+ * Grava o novo texto de uma nota. Se o texto não mudou, o plano vem sem mudanças
+ * (quem chama pode pular o commit).
+ */
+export function planEditNote(snap: VaultSnapshot, path: string, content: string): OperationPlan {
+  if (!snap.listing.files.some((f) => f.path === path)) throw new OperationError(`"${path}" não existe mais.`)
+  const unchanged = snap.contents.get(path) === content
+  return {
+    changes: unchanged ? [] : [{ kind: 'write', path, content }],
+    message: `Lumen: edita ${label(path)}`,
+    moved: new Map(),
+    linksUpdated: 0,
+  }
+}
+
 // ---------- Renomear / mover ----------
 
 /**
@@ -151,7 +168,9 @@ export function planMove(snap: VaultSnapshot, from: string, to: string, isFolder
   for (const file of files) {
     const target = mapping.get(file.path)!
     const newContent = rewritten.get(target)
-    changes.push(newContent !== undefined ? { kind: 'write', path: target, content: newContent } : { kind: 'copy', path: target, from: file })
+    changes.push(
+      newContent !== undefined ? { kind: 'write', path: target, content: newContent } : { kind: 'copy', path: target, from: file },
+    )
     changes.push({ kind: 'delete', path: file.path })
   }
   const movedTargets = new Set(mapping.values())

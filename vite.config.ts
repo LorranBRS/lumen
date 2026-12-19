@@ -16,6 +16,8 @@ export default defineConfig({
         // quando só o Lumen muda, o navegador reaproveita o cache das bibliotecas.
         manualChunks(id: string) {
           if (/node_modules[\\/](katex|micromark|mdast|hast|remark|rehype|unified|react-markdown)/.test(id)) return 'markdown'
+          // O editor fica num pacote próprio, baixado só quando alguém abre o modo edição.
+          if (/node_modules[\\/](@codemirror|@lezer|@marijn|crelt|style-mod|w3c-keyname)/.test(id)) return 'editor'
           if (id.includes('node_modules')) return 'vendor'
         },
       },

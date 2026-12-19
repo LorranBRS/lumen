@@ -4,7 +4,7 @@
 
 Sem instalar nada, sem VPS, sem Docker. Você entra com sua conta do GitHub, escolhe ou cria um projeto, e cada nota é um arquivo Markdown (`.md`) no seu repositório.
 
-> 🚧 **Em desenvolvimento.** Etapa 2 de 6 concluída: login, projetos, leitura das notas e explorador de arquivos. O editor vem a seguir (veja o [roteiro](#roteiro)).
+> 🚧 **Em desenvolvimento.** Etapa 3 de 6 concluída: login, projetos, explorador de arquivos e editor de notas. A busca vem a seguir (veja o [roteiro](#roteiro)).
 
 ## Por que Markdown?
 
@@ -44,6 +44,18 @@ No explorador (barra lateral) você cria notas e pastas, e pelo botão **⋯** o
 - Se o repositório mudou em outro lugar (ex.: você editou pelo GitHub), o Lumen recusa sobrescrever e pede para recarregar.
 - Na demonstração as operações funcionam, mas ficam só na memória.
 
+### Escrevendo
+
+Cada nota tem dois modos: **Ler** (Markdown renderizado) e **Editar** (texto puro, com cores para títulos, `[[links]]` e `#tags`). Alterne pelo botão no topo ou com **Ctrl+E**; o Lumen lembra do último modo usado.
+
+- **Ctrl+S** salva (um commit `Lumen: edita "Nota"`). Também salva sozinho 30 segundos depois da última alteração e ao trocar de nota.
+- Enquanto não salva, o texto fica guardado como **rascunho** no navegador e uma bolinha aparece ao lado da nota no explorador. Se a aba fechar sem salvar, o rascunho volta quando você reabrir a nota.
+- Se a nota mudou no GitHub enquanto você tinha um rascunho, o Lumen mostra a versão nova e pergunta se você quer **usar o rascunho** ou **descartar**. Nada é sobrescrito sem você pedir.
+- Ao digitar `[[` aparecem sugestões de notas; ao digitar `#`, de tags.
+- Atalhos: **Ctrl+B** negrito, **Ctrl+I** itálico, **Ctrl+F** buscar na nota, **Ctrl+Z** desfazer.
+
+O botão de tema (monitor, sol ou lua) na barra à esquerda alterna entre o tema do sistema, claro e escuro.
+
 Quer só olhar? Use a **demonstração**, que não pede login.
 
 ### Sobre o token
@@ -66,7 +78,7 @@ Um projeto Lumen é um repositório com o tópico **`lumen-vault`** e um arquivo
 
 - [x] **1. Login e projetos**: entrar com token, listar, criar, renomear, duplicar e abrir projetos; ler notas com `[[links]]`, backlinks, tags e LaTeX.
 - [x] **2. Explorador de arquivos**: nova nota e pasta, renomear (atualizando os `[[links]]`), mover, duplicar, copiar e excluir. Cada operação vira um commit.
-- [ ] **3. Editor Markdown** no navegador, salvando via commit.
+- [x] **3. Editor Markdown**: modos leitura/edição, salvar com Ctrl+S ou automático (commit), rascunhos locais, sugestões de `[[links]]` e `#tags`.
 - [ ] **4. Busca textual.**
 - [ ] **5. Busca semântica e chat com as notas**, com fontes citadas (LLM no navegador via WebLLM ou API própria).
 - [ ] **6. Contexto compacto para IA** (economia de tokens), grafo de conexões e outros extras.
@@ -82,10 +94,12 @@ src/
   lib/vault/operations.ts      # planeja renomear/mover/copiar/excluir (com testes)
   lib/vault/link-rewrite.ts    # reescreve [[links]] quando um arquivo muda de lugar
   lib/markdown/                # plugins de Markdown: [[links]], #tags, callouts
-  state/                       # sessão (token) e projeto aberto
+  state/                       # sessão (token), projeto aberto, tema, modo e rascunhos
   pages/                       # Login, Projetos, Nota, Tag...
-  components/                  # barra lateral, visualização, modal
+  components/                  # layout, barra lateral, visualização, modal
+  components/ui.tsx            # peças pequenas reaproveitadas (logo, cabeçalho, botões)
   components/explorer/         # explorador de arquivos, menu de contexto, diálogos
+  components/editor/           # editor (CodeMirror 6), carregado só quando usado
   demo-vault/                  # notas da demonstração
   styles/global.css            # tema claro/escuro
 ```

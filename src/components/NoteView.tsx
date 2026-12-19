@@ -1,12 +1,15 @@
-// Exibe uma nota completa: cabeçalho fixo, título, tags, conteúdo e conexões.
+// Exibe uma nota: no modo leitura (Markdown formatado, com conexões) ou no modo
+// edição (texto, ver editor/NoteEditView.tsx). Ctrl+E alterna entre os dois.
 
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, CornerDownLeft, ExternalLink, FileText } from 'lucide-react'
+import { ArrowUpRight, CornerDownLeft, ExternalLink, FileText, PenLine } from 'lucide-react'
 import { useVaultData, useVaultRoutes } from '../state/VaultContext.tsx'
 import { splitFrontmatter } from '../lib/vault/parse.ts'
 import { MarkdownView } from './MarkdownView.tsx'
-import { ViewHeader, crumbsFromPath } from './ui.tsx'
+import { ModeToggle, ViewHeader, crumbsFromPath } from './ui.tsx'
+import { NoteEditView } from './editor/NoteEditView.tsx'
+import { setViewMode, toggleViewMode, useViewMode } from '../state/viewMode.ts'
 
 /**
  * Muitas notas começam com "# Título" igual ao nome do arquivo. Como já mostramos
@@ -24,6 +27,24 @@ function countWords(text: string): number {
 }
 
 export function NoteView({ id }: { id: string }) {
+  const mode = useViewMode()
+
+  // Atalho Ctrl+E: alterna leitura / edição.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
+        e.preventDefault()
+        toggleViewMode()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  return mode === 'edit' ? <NoteEditView id={id} /> : <NoteReadView id={id} />
+}
+
+function NoteReadView({ id }: { id: string }) {
   const { index, contents, routes, source } = useVaultData()
   const note = index.byId.get(id)!
   const raw = contents.get(note.file) ?? ''
@@ -50,17 +71,22 @@ export function NoteView({ id }: { id: string }) {
     else window.scrollTo({ top: 0 })
   }, [id, heading])
 
-  const actions = source.editUrl && (
-    <a
-      className="icon-btn"
-      href={source.editUrl(note.file)}
-      target="_blank"
-      rel="noopener noreferrer"
-      title="Abrir no GitHub"
-      aria-label="Abrir no GitHub"
-    >
-      <ExternalLink size={17} />
-    </a>
+  const actions = (
+    <>
+      <ModeToggle />
+      {source.editUrl && (
+        <a
+          className="icon-btn"
+          href={source.editUrl(note.file)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Abrir no GitHub"
+          aria-label="Abrir no GitHub"
+        >
+          <ExternalLink size={17} />
+        </a>
+      )}
+    </>
   )
 
   return (
@@ -87,6 +113,9 @@ export function NoteView({ id }: { id: string }) {
           <div className="empty-note">
             <FileText size={28} aria-hidden />
             <p>Nota vazia.</p>
+            <button className="button" onClick={() => setViewMode('edit')}>
+              <PenLine size={16} aria-hidden /> Começar a escrever
+            </button>
           </div>
         )}
 

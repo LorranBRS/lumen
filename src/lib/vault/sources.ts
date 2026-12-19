@@ -34,11 +34,15 @@ export type FileChange =
   | { kind: 'delete'; path: string }
 
 export interface VaultSource {
+  /** Identificador único do projeto (usado para guardar rascunhos no navegador). */
+  id: string
   /** Nome exibido (ex.: "LorranBRS/minhas-notas"). */
   label: string
+  /** true se as mudanças ficam gravadas de verdade (GitHub). A demonstração vive só na memória. */
+  persistent: boolean
   /** Link para ver o repositório no GitHub, se houver. */
   externalUrl?: string
-  /** Link para editar um arquivo direto no GitHub (até o editor do Lumen ficar pronto). */
+  /** Link para ver/editar um arquivo direto no GitHub. */
   editUrl?(path: string): string
   load(): Promise<VaultListing>
   readText(file: VaultFileEntry): Promise<string>
@@ -105,7 +109,9 @@ export function gitHubSource(gh: GitHubClient, owner: string, repo: string): Vau
   }
 
   const source: VaultSource = {
+    id: `github:${owner}/${repo}`,
     label: `${owner}/${repo}`,
+    persistent: true,
     externalUrl: `https://github.com/${owner}/${repo}`,
     editUrl: (path) => `https://github.com/${owner}/${repo}/edit/${branch ?? 'main'}/${path.split('/').map(encodeURIComponent).join('/')}`,
     load,
@@ -214,7 +220,9 @@ export function demoSource(): VaultSource {
   }
 
   return {
+    id: 'demo',
     label: 'Demonstração',
+    persistent: false,
     async load() {
       return listing()
     },

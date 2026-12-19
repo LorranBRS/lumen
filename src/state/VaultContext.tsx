@@ -11,6 +11,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { applyPlanToDrafts } from './drafts.ts'
 import { buildVaultIndex, type VaultIndex } from '../lib/vault/resolve.ts'
 import { parseNote } from '../lib/vault/parse.ts'
 import { makeRoutes, type VaultRoutes } from '../lib/vault/paths.ts'
@@ -43,6 +44,11 @@ export interface VaultData {
    * `onCommitted` roda junto com a atualização da tela (ideal para navegar para o novo caminho).
    */
   run(planner: (snapshot: VaultSnapshot) => OperationPlan, onCommitted?: (plan: OperationPlan) => void): Promise<OperationPlan>
+  /**
+   * Onde está agora um arquivo, consultando o estado mais recente: o próprio caminho,
+   * o caminho novo (se acabou de ser movido/renomeado) ou null (se foi excluído).
+   */
+  currentPath(path: string): string | null
 }
 
 interface Loaded {
@@ -54,9 +60,7 @@ interface Loaded {
 }
 
 type LoadState =
-  | { status: 'loading'; done: number; total: number }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; loaded: Loaded }
+  { status: 'loading'; done: number; total: number } | { status: 'error'; message: string } | { status: 'ready'; loaded: Loaded }
 
 const VaultContext = createContext<VaultData | null>(null)
 
@@ -92,6 +96,14 @@ async function fillContents(
   })
 }
 
+/** Outra operação está gravando agora. Quem salva automaticamente pode tentar de novo depois. */
+export class BusyError extends Error {
+  constructor() {
+    super('Aguarde a operação anterior terminar.')
+    this.name = 'BusyError'
+  }
+}
+
 export function VaultProvider({ source, base, children }: { source: VaultSource; base: string; children: ReactNode }) {
   const [state, setState] = useState<LoadState>({ status: 'loading', done: 0, total: 0 })
   const [busy, setBusy] = useState(false)
@@ -123,18 +135,24 @@ export function VaultProvider({ source, base, children }: { source: VaultSource;
   // O índice é recalculado sempre que a lista de arquivos ou o conteúdo muda.
   const index = useMemo(() => {
     if (!loaded) return null
-    const notes = loaded.listing.files
-      .filter((f) => isVisibleNote(f.path))
-      .map((f) => parseNote(f.path, loaded.contents.get(f.path) ?? ''))
+    const notes = loaded.listing.files.filter((f) => isVisibleNote(f.path)).map((f) => parseNote(f.path, loaded.contents.get(f.path) ?? ''))
     const attachments = loaded.listing.files.filter((f) => !isHiddenPath(f.path) && !isVisibleNote(f.path)).map((f) => f.path)
     return buildVaultIndex({ generatedAt: new Date().toISOString(), notes, attachments })
   }, [loaded])
 
+  // Sempre a versão mais recente do estado. O `run` lê daqui (e não de uma cópia
+  // antiga presa na função), porque o editor pode salvar ao ser fechado, usando
+  // um `run` de uma renderização anterior.
+  const latest = useRef({ loaded, index })
+  latest.current = { loaded, index }
+
   const run = useCallback(
     async (planner: (snapshot: VaultSnapshot) => OperationPlan, onCommitted?: (plan: OperationPlan) => void) => {
+      const { loaded, index } = latest.current
       if (!loaded || !index) throw new Error('O projeto ainda está carregando.')
-      if (busyRef.current) throw new Error('Aguarde a operação anterior terminar.')
+      if (busyRef.current) throw new BusyError()
       const plan = planner({ listing: loaded.listing, contents: loaded.contents, index })
+      if (plan.changes.length === 0) return plan // nada mudou: nada para gravar
       busyRef.current = true
       setBusy(true)
       try {
@@ -143,15 +161,19 @@ export function VaultProvider({ source, base, children }: { source: VaultSource;
         const contents = new Map(loaded.contents)
         for (const change of plan.changes) {
           if (change.kind === 'write') contents.set(change.path, change.content)
-          else if (change.kind === 'copy' && loaded.contents.has(change.from.path)) contents.set(change.path, loaded.contents.get(change.from.path)!)
+          else if (change.kind === 'copy' && loaded.contents.has(change.from.path))
+            contents.set(change.path, loaded.contents.get(change.from.path)!)
         }
-        for (const change of plan.changes) if (change.kind === 'delete' && !plan.changes.some((c) => c.kind !== 'delete' && c.path === change.path)) contents.delete(change.path)
+        for (const change of plan.changes)
+          if (change.kind === 'delete' && !plan.changes.some((c) => c.kind !== 'delete' && c.path === change.path))
+            contents.delete(change.path)
         await fillContents(source, listing, contents) // por garantia: notas que ainda não temos
         // flushSync aplica o estado novo NA HORA; assim, quando `onCommitted` navegar
         // (ex.: para uma nota recém-criada), ela já existe no índice.
         flushSync(() => {
           setState({ status: 'ready', loaded: { ...loaded, listing, contents, lastPlan: plan } })
         })
+        applyPlanToDrafts(source.id, source.persistent, plan) // rascunhos acompanham arquivos movidos
         onCommitted?.(plan)
         return plan
       } finally {
@@ -159,8 +181,15 @@ export function VaultProvider({ source, base, children }: { source: VaultSource;
         setBusy(false)
       }
     },
-    [loaded, index, source],
+    [source],
   )
+
+  const currentPath = useCallback((path: string): string | null => {
+    const { loaded } = latest.current
+    if (!loaded) return null
+    if (loaded.listing.files.some((f) => f.path === path)) return path
+    return loaded.lastPlan?.moved.get(path) ?? null
+  }, [])
 
   const data = useMemo<VaultData | null>(() => {
     if (!loaded || !index) return null
@@ -177,8 +206,9 @@ export function VaultProvider({ source, base, children }: { source: VaultSource;
       busy,
       lastPlan: loaded.lastPlan,
       run,
+      currentPath,
     }
-  }, [loaded, index, source, base, busy, run])
+  }, [loaded, index, source, base, busy, run, currentPath])
 
   if (state.status === 'loading')
     return (

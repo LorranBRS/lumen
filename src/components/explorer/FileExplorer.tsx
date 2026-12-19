@@ -48,6 +48,7 @@ import {
   X,
 } from 'lucide-react'
 import { ConfirmDialog, FolderPickerDialog, NameDialog } from './ExplorerDialogs.tsx'
+import { useDraftPaths } from '../../state/drafts.ts'
 
 // ---------- Árvore ----------
 
@@ -118,6 +119,7 @@ type Status = { tone: 'ok' | 'error'; text: string } | null
 
 export function FileExplorer({ activePath }: { activePath: string | null }) {
   const { listing, folders, routes, run, busy, source } = useVaultData()
+  const drafts = useDraftPaths(source.id, source.persistent) // notas com edição ainda não salva
   const navigate = useNavigate()
 
   const visibleFiles = useMemo(() => listing.files.map((f) => f.path).filter((p) => !isHiddenPath(p)), [listing])
@@ -334,7 +336,8 @@ export function FileExplorer({ activePath }: { activePath: string | null }) {
                     ) : (
                       <File size={14} className="file-icon" aria-hidden />
                     ))}
-                  {child.name}
+                  <span className="tree-label">{child.name}</span>
+                  {drafts.has(child.path) && <span className="unsaved-dot" title="Alterações ainda não salvas" aria-label="não salvo" />}
                 </NavLink>
                 {actions}
               </div>
